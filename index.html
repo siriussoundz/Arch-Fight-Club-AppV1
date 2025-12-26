@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FightClub - Archie Edition</title>
+  <style>
+    :root{
+      --bg: #0a0a0a;
+      --panel: rgba(0,0,0,0.55);
+      --text: #f2f2f2;
+      --muted: rgba(255,255,255,0.75);
+
+      --p1: #D91F26;  /* red */
+      --p2: #1F66FF;  /* blue */
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      overflow:hidden;
+    }
+
+    .app{
+      position:relative;
+      width:100%;
+      height:100%;
+      background: url("Assets/bg.png") center/cover no-repeat;
+    }
+    .vignette{
+      position:absolute; inset:0;
+      background: radial-gradient(circle at center, rgba(0,0,0,0.25), rgba(0,0,0,0.75) 70%, rgba(0,0,0,0.9));
+      pointer-events:none;
+    }
+
+    .screen{
+      position:absolute; inset:0;
+      display:none;
+      padding: 18px;
+    }
+    .screen.active{ display:flex; }
+
+    .center{
+      width: min(980px, 100%);
+      margin: 0 auto;
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+    }
+
+    .card{
+      width:min(980px, 100%);
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 16px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+
+    .title{
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin:0;
+      font-size: clamp(32px, 5vw, 56px);
+      text-shadow: 0 2px 18px rgba(0,0,0,0.7);
+    }
+
+    .sub{
+      margin:0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .btnRow{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+
+    button{
+      cursor:pointer;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      transition: transform 0.08s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+    button:active{ transform: translateY(1px) scale(0.99); }
+    button.primary{ background: rgba(255,255,255,0.18); }
+    button.danger{
+      background: rgba(217,31,38,0.24);
+      border-color: rgba(217,31,38,0.4);
+    }
+
+    .players{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .playerBox{
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.10);
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      align-items:center;
+    }
+    .playerBox h3{
+      margin:0;
+      font-size: 18px;
+      letter-spacing:1px;
+      text-transform: uppercase;
+    }
+    .pill{
+      display:inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08);
+    }
+    .pill.p1{ border-color: rgba(217,31,38,0.55); background: rgba(217,31,38,0.18); }
+    .pill.p2{ border-color: rgba(31,102,255,0.55); background: rgba(31,102,255,0.18); }
+
+    input[type="text"]{
+      width: min(340px, 100%);
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.35);
+      color: var(--text);
+      outline: none;
+    }
+    input[type="file"]{
+      width: min(340px, 100%);
+      color: var(--muted);
+    }
+
+    .previewWrap{
+      width: 180px; height: 180px;
+      border-radius: 18px;
+      border: 2px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.35);
+      overflow:hidden;
+      position:relative;
+    }
+    .previewWrap img{
+      width:100%; height:100%;
+      object-fit: cover;
+      display:block;
+      filter: contrast(1.05);
+    }
+    .previewLabel{
+      position:absolute; left:10px; bottom:10px;
+      font-size:12px; font-weight:800;
+      letter-spacing:1px;
+      background: rgba(0,0,0,0.55);
+      padding:4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+
+    .prepareGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      width:min(980px, 100%);
+    }
+    .robeCard{
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.10);
+      display:flex;
+      flex-direction:column;
+      gap: 10px;
+      align-items:center;
+    }
+    .robeFrame{
+      width: min(360px, 100%);
+      aspect-ratio: 3 / 4;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.35);
+      position:relative;
+      overflow:hidden;
+    }
+    .faceCutout{
+      position:absolute;
+      left:50%; top: 18%;
+      transform: translateX(-50%);
+      width: 52%;
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      overflow:hidden;
+      border: 3px solid rgba(255,255,255,0.22);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+    }
+    .faceCutout img{
+      width:100%; height:100%;
+      object-fit: cover;
+      display:block;
+    }
+    .robeHint{
+      position:absolute; inset:0;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(255,255,255,0.10), rgba(0,0,0,0.0) 45%),
+        linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0.65));
+      pointer-events:none;
+    }
+    .namePlate{
+      position:absolute;
+      left:50%; bottom: 8%;
+      transform: translateX(-50%);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,255,255,0.14);
+      max-width: 85%;
+      white-space: nowrap;
+      overflow:hidden;
+      text-overflow: ellipsis;
+    }
+    .namePlate.p1{ outline: 2px solid rgba(217,31,38,0.35); }
+    .namePlate.p2{ outline: 2px solid rgba(31,102,255,0.35); }
+
+    .arena{
+      width: min(1100px, 100%);
+      margin: 0 auto;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items:stretch;
+    }
+    .fighter{
+      position:relative;
+      background: rgba(0,0,0,0.45);
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.12);
+      overflow:hidden;
+      padding: 12px;
+      display:flex;
+      flex-direction:column;
+      gap: 10px;
+      min-height: 540px;
+    }
+
+    .fighterHeader{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+    }
+    .fighterName{
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin:0;
+      font-size: 16px;
+      opacity: 0.95;
+    }
+
+    .health-track{
+      width: 100%;
+      height: 16px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 999px;
+      overflow:hidden;
+    }
+    .health-fill{
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 140ms ease;
+    }
+    .health-fill.p1{ background: var(--p1); }
+    .health-fill.p2{ background: var(--p2); }
+
+    .faceStage{
+      position:relative;
+      flex:1;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.35);
+      overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height: 360px;
+    }
+
+    .faceCanvas{
+      width: 100%;
+      height: 100%;
+      display:block;
+    }
+
+    .glove{
+      position:absolute;
+      top: 58%;
+      width: 180px;
+      transform: translateY(-50%);
+      pointer-events:none;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .glove.p1{ left: -220px; }
+    .glove.p2{ right: -220px; }
+
+    .impact{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      opacity:0;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.35), rgba(255,255,255,0.0) 55%);
+      transition: opacity 120ms ease;
+    }
+
+    .punchBtn{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap: 10px;
+      padding: 10px;
+    }
+    .punchImgBtn{
+      background: transparent;
+      border: none;
+      padding: 0;
+      box-shadow:none;
+    }
+    .punchImgBtn:active{ transform: translateY(1px) scale(0.99); }
+    .punchImgBtn img{
+      width: 220px;
+      height: auto;
+      display:block;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.45));
+      transition: transform 0.08s ease;
+    }
+    .punchImgBtn:active img{ transform: scale(0.98); }
+
+    .topHud{
+      width:min(1100px, 100%);
+      margin: 0 auto 10px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+    }
+    .roundTxt{
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      opacity: 0.95;
+    }
+    .hint{
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .winner{
+      font-size: clamp(26px, 4vw, 44px);
+      font-weight: 1000;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    @media (max-width: 860px){
+      body{ overflow:auto; }
+      .screen{ overflow:auto; }
+      .players{ grid-template-columns: 1fr; }
+      .prepareGrid{ grid-template-columns: 1fr; }
+      .arena{ grid-template-columns: 1fr; }
+      .fighter{ min-height: 520px; }
+      .punchImgBtn img{ width: 200px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <div class="vignette"></div>
+
+    <section class="screen active" id="screen-home">
+      <div class="center">
+        <h1 class="title">FIGHT CLUB</h1>
+        <p class="sub">Upload faces. Smash punch. Watch the swelling. Christmas chaos edition 🎄🥊</p>
+        <div class="btnRow">
+          <button class="primary" id="btnStart">START</button>
+        </div>
+        <p class="hint">Tip: if iPhone photo won’t load, screenshot it and upload the screenshot.</p>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-upload">
+      <div class="center">
+        <div class="card">
+          <h2 class="title" style="font-size:28px;margin-bottom:8px;">UPLOAD FACES</h2>
+          <p class="sub">Names + photos. Nothing leaves the device — it’s all local.</p>
+
+          <div class="players" style="margin-top:14px;">
+            <div class="playerBox">
+              <div class="pill p1">Player 1</div>
+              <h3>Red Corner</h3>
+              <div class="previewWrap">
+                <img id="p1Preview" alt="P1 preview" src="" style="display:none;" />
+                <div class="previewLabel">FACE</div>
+              </div>
+              <input id="p1Name" type="text" placeholder="Name (e.g. Archie)" maxlength="18" />
+              <input id="p1File" type="file" accept="image/*" />
+            </div>
+
+            <div class="playerBox">
+              <div class="pill p2">Player 2</div>
+              <h3>Blue Corner</h3>
+              <div class="previewWrap">
+                <img id="p2Preview" alt="P2 preview" src="" style="display:none;" />
+                <div class="previewLabel">FACE</div>
+              </div>
+              <input id="p2Name" type="text" placeholder="Name (e.g. Darren)" maxlength="18" />
+              <input id="p2File" type="file" accept="image/*" />
+            </div>
+          </div>
+
+          <div class="btnRow" style="margin-top:14px;">
+            <button id="btnBackHome">HOME</button>
+            <button class="primary" id="btnReady" disabled>READY</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-prepare">
+      <div class="center">
+        <div class="card">
+          <h2 class="title" style="font-size:28px;margin-bottom:8px;">PREPARE TO FIGHT</h2>
+          <p class="sub">Round 1. Touch screens = faster punching 😈</p>
+
+          <div class="prepareGrid" style="margin-top:14px;">
+            <div class="robeCard">
+              <div class="pill p1">Red</div>
+              <div class="robeFrame">
+                <div class="faceCutout"><img id="p1PrepareFace" alt="P1 face" /></div>
+                <div class="robeHint"></div>
+                <div class="namePlate p1" id="p1Plate">PLAYER 1</div>
+              </div>
+            </div>
+
+            <div class="robeCard">
+              <div class="pill p2">Blue</div>
+              <div class="robeFrame">
+                <div class="faceCutout"><img id="p2PrepareFace" alt="P2 face" /></div>
+                <div class="robeHint"></div>
+                <div class="namePlate p2" id="p2Plate">PLAYER 2</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="btnRow" style="margin-top:14px;">
+            <button id="btnBackUpload">BACK</button>
+            <button class="primary" id="btnFight">FIGHT!</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-match">
+      <div style="width:100%; margin:auto;">
+        <div class="topHud">
+          <div class="roundTxt" id="roundTxt">ROUND 1</div>
+          <div class="hint" id="matchHint">Punch the other face. First to 0 wins.</div>
+          <button class="danger" id="btnReset">RESET</button>
+        </div>
+
+        <div class="arena">
+          <div class="fighter">
+            <div class="fighterHeader">
+              <p class="fighterName" id="p1NameHud">PLAYER 1</p>
+              <div class="health-track"><div class="health-fill p1" id="p1HealthFill" style="width:100%"></div></div>
+            </div>
+
+            <div class="faceStage">
+              <canvas id="p1Canvas" class="faceCanvas"></canvas>
+              <img class="glove p2" id="p2GloveAnim" src="Assets/p2-Glove.png" alt="P2 glove" />
+              <div class="impact" id="p1Impact"></div>
+            </div>
+
+            <div class="punchBtn">
+              <button class="punchImgBtn" id="btnP1Punch" aria-label="P1 Punch">
+                <img src="Assets/p1-PunchBtn.png" alt="PUNCH" />
+              </button>
+            </div>
+          </div>
+
+          <div class="fighter">
+            <div class="fighterHeader">
+              <p class="fighterName" id="p2NameHud">PLAYER 2</p>
+              <div class="health-track"><div class="health-fill p2" id="p2HealthFill" style="width:100%"></div></div>
+            </div>
+
+            <div class="faceStage">
+              <canvas id="p2Canvas" class="faceCanvas"></canvas>
+              <img class="glove p1" id="p1GloveAnim" src="Assets/p1-Glove.png" alt="P1 glove" />
+              <div class="impact" id="p2Impact"></div>
+            </div>
+
+            <div class="punchBtn">
+              <button class="punchImgBtn" id="btnP2Punch" aria-label="P2 Punch">
+                <img src="Assets/p2-PunchBtn.png" alt="PUNCH" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-results">
+      <div class="center">
+        <div class="card">
+          <h2 class="winner" id="winnerTxt">WINNER!</h2>
+          <p class="sub" id="winnerSub">Absolute scenes.</p>
+          <div class="btnRow" style="margin-top:14px;">
+            <button class="primary" id="btnRematch">REMATCH</button>
+            <button id="btnHomeFromResults">HOME</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+<script>
+window.addEventListener("DOMContentLoaded", () => {
+
+  /* =========================================================
+     Helpers
+  ========================================================= */
+  const $ = (id) => document.getElementById(id);
+  const clamp = (n,a,b) => Math.max(a, Math.min(b,n));
+
+  const screens = ["home","upload","prepare","match","results"].reduce((o,n)=>{
+    o[n] = $(`screen-${n}`); return o;
+  },{});
+
+  function showScreen(name){
+    Object.entries(screens).forEach(([k,el])=>{
+      el.classList.toggle("active", k===name);
+    });
+  }
+
+  function setText(el, txt){
+    el.textContent = (txt||"").trim() || "PLAYER";
+  }
+
+  /* =========================================================
+     State
+  ========================================================= */
+  const state = {
+    p1:{ name:"PLAYER 1", faceUrl:"", health:100, swell:0 },
+    p2:{ name:"PLAYER 2", faceUrl:"", health:100, swell:0 },
+    locked:false
+  };
+
+  /* =========================================================
+     Elements
+  ========================================================= */
+  const btnStart = $("btnStart");
+  const btnBackHome = $("btnBackHome");
+  const btnReady = $("btnReady");
+  const btnBackUpload = $("btnBackUpload");
+  const btnFight = $("btnFight");
+  const btnReset = $("btnReset");
+  const btnRematch = $("btnRematch");
+  const btnHomeFromResults = $("btnHomeFromResults");
+
+  const p1NameInput = $("p1Name");
+  const p2NameInput = $("p2Name");
+  const p1File = $("p1File");
+  const p2File = $("p2File");
+  const p1Preview = $("p1Preview");
+  const p2Preview = $("p2Preview");
+
+  const p1PrepareFace = $("p1PrepareFace");
+  const p2PrepareFace = $("p2PrepareFace");
+  const p1Plate = $("p1Plate");
+  const p2Plate = $("p2Plate");
+
+  const p1NameHud = $("p1NameHud");
+  const p2NameHud = $("p2NameHud");
+
+  const p1HealthFill = $("p1HealthFill");
+  const p2HealthFill = $("p2HealthFill");
+
+  const btnP1Punch = $("btnP1Punch");
+  const btnP2Punch = $("btnP2Punch");
+
+  const p1Canvas = $("p1Canvas");
+  const p2Canvas = $("p2Canvas");
+
+  const winnerTxt = $("winnerTxt");
+
+  /* =========================================================
+     Images & Mesh
+  ========================================================= */
+  let p1Img=null, p2Img=null;
+  let p1Mesh=null, p2Mesh=null;
+
+  /* =========================================================
+     Upload / Ready
+  ========================================================= */
+  function updateReadyButton(){
+    const ok = !!state.p1.faceUrl && !!state.p2.faceUrl;
+    btnReady.disabled = !ok;
+    btnReady.style.opacity = ok ? "1" : "0.55";
+  }
+
+  function handleFile(file, key){
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    state[key].faceUrl = url;
+
+    const prev = (key==="p1" ? p1Preview : p2Preview);
+    prev.src = url;
+    prev.style.display="block";
+    updateReadyButton();
+  }
+
+  p1File.onchange = e=>handleFile(e.target.files[0],"p1");
+  p2File.onchange = e=>handleFile(e.target.files[0],"p2");
+  p1NameInput.oninput = updateReadyButton;
+  p2NameInput.oninput = updateReadyButton;
+
+  function applyNames(){
+    state.p1.name = p1NameInput.value.trim() || "PLAYER 1";
+    state.p2.name = p2NameInput.value.trim() || "PLAYER 2";
+    setText(p1Plate,state.p1.name.toUpperCase());
+    setText(p2Plate,state.p2.name.toUpperCase());
+    setText(p1NameHud,state.p1.name.toUpperCase());
+    setText(p2NameHud,state.p2.name.toUpperCase());
+  }
+
+  /* =========================================================
+     Canvas helpers
+  ========================================================= */
+  function loadImage(url){
+    return new Promise((res, rej)=>{
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = url;
+    });
+  }
+
+  function setCanvasSize(canvas){
+    const r = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio||1;
+    canvas.width = Math.floor(r.width*dpr);
+    canvas.height = Math.floor(r.height*dpr);
+    canvas.style.width = r.width+"px";
+    canvas.style.height = r.height+"px";
+  }
+
+  // keep more bottom/chin
+  // yBias: 0.80 = show MORE bottom (chin), 0.50 = centered
+  function fitCover(imgW, imgH, dstW, dstH, yBias = 0.80){
+    const imgRatio = imgW / imgH;
+    const dstRatio = dstW / dstH;
+
+    let sw, sh, sx, sy;
+
+    if (imgRatio > dstRatio){
+      sh = imgH;
+      sw = sh * dstRatio;
+      sx = (imgW - sw) / 2;
+      sy = 0;
+    } else {
+      sw = imgW;
+      sh = sw / dstRatio;
+      sx = 0;
+
+      const maxSy = Math.max(0, imgH - sh);
+      sy = clamp(maxSy * yBias, 0, maxSy);
+    }
+    return { sx, sy, sw, sh };
+  }
+
+  function canvasImpactJolt(canvas){
+    canvas.animate(
+      [
+        { transform: "translate(0,0) rotate(0deg)" },
+        { transform: "translate(-10px,6px) rotate(-1.5deg)" },
+        { transform: "translate(12px,-8px) rotate(1.8deg)" },
+        { transform: "translate(-8px,10px) rotate(-1.2deg)" },
+        { transform: "translate(0,0) rotate(0deg)" }
+      ],
+      { duration: 190, easing: "cubic-bezier(.2,.9,.2,1)" }
+    );
+  }
+
+  /* =========================================================
+     Mesh Warp (Liquify)
+  ========================================================= */
+  function makeMesh(cols,rows,w,h){
+    const pts=[];
+    for(let y=0;y<=rows;y++){
+      for(let x=0;x<=cols;x++){
+        const px=(x/cols)*w, py=(y/rows)*h;
+        pts.push({x:px,y:py,ox:px,oy:py});
+      }
+    }
+    return {cols,rows,pts,w,h};
+  }
+
+  const idx=(m,x,y)=>y*(m.cols+1)+x;
+
+  function resetMesh(m){
+    if (!m) return;
+    m.pts.forEach(p=>{p.x=p.ox;p.y=p.oy;});
+  }
+
+  function disturbMesh(mesh, strength, cx, cy, dirX){
+    const w = mesh.w, h = mesh.h;
+    const s = clamp(strength, 0, 8);
+
+    const radius = Math.min(w, h) * (0.12 + s * 0.010); // tighter = less “big circle”
+    const smear  = (4 + s * 5);
+    const swirl  = (0.25 + s * 0.08) * (Math.random() < 0.5 ? -1 : 1);
+
+    // gentle relax each hit
+    const relax = 0.03;
+    for (const p of mesh.pts){
+      p.x = p.x * (1 - relax) + p.ox * relax;
+      p.y = p.y * (1 - relax) + p.oy * relax;
+    }
+
+    for (const p of mesh.pts){
+      const dx = p.x - cx;
+      const dy = p.y - cy;
+      const d  = Math.hypot(dx, dy);
+      if (d > radius) continue;
+
+      const t = 1 - (d / radius);
+      const fall = t * t;
+
+      const nx = dx / (d || 1);
+      const ny = dy / (d || 1);
+      const tx = -ny;
+      const ty = nx;
+
+      const push = (3 + s * 6) * fall;
+      const smearX = dirX * smear * fall;
+      const droop = Math.max(0, (p.y / h) - 0.55) * (s * 2.0) * fall;
+      const jitter = (Math.random()*2 - 1) * (1 + s*0.35) * fall;
+
+      p.x += nx * push * 0.55 + tx * push * swirl * 0.35 + smearX + jitter;
+      p.y += ny * push * 0.55 + ty * push * swirl * 0.35 + droop + jitter;
+    }
+
+    // edge anchor
+    const edgeStick = 0.35;
+    for (let gy=0; gy<=mesh.rows; gy++){
+      for (let gx=0; gx<=mesh.cols; gx++){
+        if (gx===0 || gx===mesh.cols || gy===0 || gy===mesh.rows){
+          const p = mesh.pts[idx(mesh,gx,gy)];
+          p.x = p.x*(1-edgeStick) + p.ox*edgeStick;
+          p.y = p.y*(1-edgeStick) + p.oy*edgeStick;
+        }
+      }
+    }
+  }
+
+  function drawTri(ctx,img,s0,s1,s2,d0,d1,d2){
+    ctx.save(); ctx.beginPath();
+    ctx.moveTo(d0.x,d0.y); ctx.lineTo(d1.x,d1.y); ctx.lineTo(d2.x,d2.y);
+    ctx.closePath(); ctx.clip();
+
+    const D=(s0.x*(s1.y-s2.y)+s1.x*(s2.y-s0.y)+s2.x*(s0.y-s1.y));
+    if(!D){ctx.restore();return;}
+
+    const a=(d0.x*(s1.y-s2.y)+d1.x*(s2.y-s0.y)+d2.x*(s0.y-s1.y))/D;
+    const b=(d0.x*(s2.x-s1.x)+d1.x*(s0.x-s2.x)+d2.x*(s1.x-s0.x))/D;
+    const c=(d0.y*(s1.y-s2.y)+d1.y*(s2.y-s0.y)+d2.y*(s0.y-s1.y))/D;
+    const d=(d0.y*(s2.x-s1.x)+d1.y*(s0.x-s2.x)+d2.y*(s1.x-s0.x))/D;
+    const e=d0.x-a*s0.x-b*s0.y;
+    const f=d0.y-c*s0.x-d*s0.y;
+
+    ctx.setTransform(a,c,b,d,e,f);
+    ctx.drawImage(img,0,0);
+    ctx.restore();
+  }
+
+  function renderMesh(canvas,img,m){
+    if(!img||!m) return;
+    const ctx=canvas.getContext("2d"), w=canvas.width,h=canvas.height;
+
+    const off=document.createElement("canvas");
+    off.width=w; off.height=h;
+    const octx=off.getContext("2d");
+
+    const {sx,sy,sw,sh} = fitCover(img.width, img.height, w, h, 0.80);
+    octx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+
+    ctx.clearRect(0,0,w,h);
+
+    for(let y=0;y<m.rows;y++){
+      for(let x=0;x<m.cols;x++){
+        const p00=m.pts[idx(m,x,y)], p10=m.pts[idx(m,x+1,y)],
+              p01=m.pts[idx(m,x,y+1)], p11=m.pts[idx(m,x+1,y+1)];
+
+        drawTri(ctx,off,
+          {x:p00.ox,y:p00.oy},{x:p10.ox,y:p10.oy},{x:p11.ox,y:p11.oy},
+          p00,p10,p11
+        );
+        drawTri(ctx,off,
+          {x:p00.ox,y:p00.oy},{x:p11.ox,y:p11.oy},{x:p01.ox,y:p01.oy},
+          p00,p11,p01
+        );
+      }
+    }
+  }
+
+  /* =========================================================
+     Match Logic
+  ========================================================= */
+  function renderHealth(){
+    if (!p1HealthFill || !p2HealthFill) return;
+    p1HealthFill.style.width = clamp(state.p1.health,0,100) + "%";
+    p2HealthFill.style.width = clamp(state.p2.health,0,100) + "%";
+  }
+
+  // impact origin planning
+  const impactPlan = {
+    p1: { cx: 0, cy: 0, streak: 0 },
+    p2: { cx: 0, cy: 0, streak: 0 }
+  };
+
+  function pickFaceZoneFar(canvas, prev){
+    const w = canvas.width, h = canvas.height;
+    const minJump = Math.min(w,h) * 0.22; // <-- BIGGER jump (about 2x-ish)
+
+    let best = null;
+
+    for (let tries=0; tries<8; tries++){
+      let cx = w * (0.50 + (Math.random() - 0.5) * 0.52); // wider roam
+      let cy = h * (0.46 + (Math.random() - 0.5) * 0.40);
+
+      cx = clamp(cx, w * 0.08, w * 0.92);
+      cy = clamp(cy, h * 0.12, h * 0.82);
+
+      const d = prev ? Math.hypot(cx - prev.cx, cy - prev.cy) : Infinity;
+      if (d >= minJump) return { cx, cy };
+
+      // keep the farthest if we fail to meet threshold
+      if (!best || d > best.d) best = { cx, cy, d };
+    }
+
+    return best ? { cx: best.cx, cy: best.cy } : { cx: w*0.5, cy: h*0.45 };
+  }
+
+  function getImpactPoint(playerKey, canvas){
+    const plan = impactPlan[playerKey];
+
+    // Move after 5 hits
+    if (!plan.streak || plan.streak >= 5){
+      const prev = (plan.cx && plan.cy) ? { cx: plan.cx, cy: plan.cy } : null;
+      const p = pickFaceZoneFar(canvas, prev);
+      plan.cx = p.cx;
+      plan.cy = p.cy;
+      plan.streak = 0;
+    }
+
+    plan.streak++;
+
+    // more jitter so the “area” feels broader
+    const jx = (Math.random() - 0.5) * canvas.width  * 0.060; // <-- bigger than before
+    const jy = (Math.random() - 0.5) * canvas.height * 0.060;
+
+    return { cx: plan.cx + jx, cy: plan.cy + jy };
+  }
+
+  function drawCleanFaces(){
+    // IMPORTANT: fixes the “black until first punch”
+    if (p1Canvas && p1Img && p1Mesh) renderMesh(p1Canvas, p1Img, p1Mesh);
+    if (p2Canvas && p2Img && p2Mesh) renderMesh(p2Canvas, p2Img, p2Mesh);
+  }
+
+  function resetMatch(){
+    state.p1.health = 100;
+    state.p2.health = 100;
+    state.p1.swell  = 0;
+    state.p2.swell  = 0;
+    state.locked    = false;
+
+    impactPlan.p1.streak = 0;
+    impactPlan.p2.streak = 0;
+
+    renderHealth();
+
+    // rebuild meshes + redraw clean (fixes “reset only health”)
+    if (p1Canvas && p1Img){
+      setCanvasSize(p1Canvas);
+      p1Mesh = makeMesh(12, 12, p1Canvas.width, p1Canvas.height);
+    }
+    if (p2Canvas && p2Img){
+      setCanvasSize(p2Canvas);
+      p2Mesh = makeMesh(12, 12, p2Canvas.width, p2Canvas.height);
+    }
+
+    drawCleanFaces();
+  }
+
+  function punch(attacker){
+    if (state.locked) return;
+
+    const defender = attacker === "p1" ? "p2" : "p1";
+    const dirX     = attacker === "p1" ? +1 : -1;
+
+    // slow health, lots of warping time
+    const dmg = 1 + Math.floor(Math.random() * 2); // 1..2
+    state[defender].health = clamp(state[defender].health - dmg, 0, 100);
+
+    // swell ramps fast
+    const taken = 100 - state[defender].health;
+    const targetSwell = clamp(taken / 6, 0, 8);
+    state[defender].swell = Math.max(state[defender].swell, targetSwell);
+
+    const canvas = defender === "p1" ? p1Canvas : p2Canvas;
+    const mesh   = defender === "p1" ? p1Mesh   : p2Mesh;
+    const img    = defender === "p1" ? p1Img    : p2Img;
+    if (!canvas || !mesh || !img) return;
+
+    // 2-hit combo per click
+    const p = getImpactPoint(defender, canvas);
+    disturbMesh(mesh, state[defender].swell * 1.35, p.cx, p.cy, dirX);
+
+    const pFollow = {
+      cx: p.cx + dirX * canvas.width * 0.030,
+      cy: p.cy + (Math.random() - 0.5) * canvas.height * 0.025
+    };
+    disturbMesh(mesh, state[defender].swell * 1.05, pFollow.cx, pFollow.cy, dirX);
+
+    renderMesh(canvas, img, mesh);
+    canvasImpactJolt(canvas);
+
+    renderHealth();
+
+    if (state.p1.health <= 0 || state.p2.health <= 0){
+      state.locked = true;
+      const winner = state.p1.health <= 0 ? state.p2.name : state.p1.name;
+      winnerTxt.textContent = winner + " WINS!";
+      showScreen("results");
+    }
+  }
+
+  /* =========================================================
+     Navigation
+  ========================================================= */
+  btnStart.onclick = () => showScreen("upload");
+  btnBackHome.onclick = () => showScreen("home");
+
+  btnReady.onclick = async () => {
+    applyNames();
+
+    p1PrepareFace.src = state.p1.faceUrl;
+    p2PrepareFace.src = state.p2.faceUrl;
+
+    // preload images now
+    p1Img = await loadImage(state.p1.faceUrl);
+    p2Img = await loadImage(state.p2.faceUrl);
+
+    showScreen("prepare");
+  };
+
+  if (btnBackUpload) btnBackUpload.onclick = () => showScreen("upload");
+
+  btnFight.onclick = () => {
+    showScreen("match");
+
+    // wait a frame so layout is active (canvas has real size)
+    requestAnimationFrame(() => {
+      setCanvasSize(p1Canvas);
+      setCanvasSize(p2Canvas);
+
+      p1Mesh = makeMesh(12, 12, p1Canvas.width, p1Canvas.height);
+      p2Mesh = makeMesh(12, 12, p2Canvas.width, p2Canvas.height);
+
+      // fixes: black screen on match + reset only health
+      resetMatch();
+    });
+  };
+
+  btnP1Punch.onclick = () => punch("p1");
+  btnP2Punch.onclick = () => punch("p2");
+
+  if (btnReset) btnReset.onclick = () => resetMatch();
+
+  btnRematch.onclick = () => {
+    showScreen("match");
+    requestAnimationFrame(() => resetMatch());
+  };
+
+  btnHomeFromResults.onclick = () => showScreen("home");
+
+  // keep canvases correct on rotate/resize
+  window.addEventListener("resize", () => {
+    if (!screens.match.classList.contains("active")) return;
+    requestAnimationFrame(() => resetMatch());
+  });
+
+  // init
+  updateReadyButton();
+  showScreen("home");
+
+});
+</script>
+
+</body>
+</html>
